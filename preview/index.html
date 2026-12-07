@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>OmniCraft AR — Snap Spectacles Spatial Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #060913;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #webgl-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Subtle Spectacles Additive Waveguide Vignette */
+    .specs-fov-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 82vw;
+      height: 78vh;
+      transform: translate(-50%, -50%);
+      border: 1px dashed rgba(0, 242, 254, 0.22);
+      border-radius: 36px;
+      box-shadow: inset 0 0 80px rgba(0, 242, 254, 0.04);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .specs-fov-label {
+      position: absolute;
+      top: 10px;
+      left: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: rgba(0, 242, 254, 0.65);
+      text-transform: uppercase;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: absolute;
+      top: 22px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, #00F2FE, #0A84FF);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(0, 242, 254, 0.55);
+    }
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #FFFFFF;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: #94A3B8;
+      font-weight: 500;
+    }
+    .badge-group {
+      display: flex;
+      gap: 10px;
+    }
+    .badge {
+      padding: 8px 15px;
+      background: rgba(12, 18, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(12px);
+    }
+    .badge-spectacles {
+      color: #FFFC00;
+      border-color: rgba(255, 252, 0, 0.4);
+    }
+    .badge-leaf {
+      color: #34D399;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    /* Floating Spatial Step Guidance Card */
+    .ar-step-card {
+      position: absolute;
+      top: 118px;
+      right: 48px;
+      width: 390px;
+      background: rgba(14, 24, 48, 0.88);
+      border: 1.5px solid rgba(0, 242, 254, 0.65);
+      border-radius: 18px;
+      padding: 22px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.7), 0 0 32px rgba(0, 242, 254, 0.22);
+      z-index: 12;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card-top-bar {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, #00F2FE, #0A84FF);
+      border-radius: 4px;
+      margin-bottom: 14px;
+    }
+    .step-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: rgba(0, 242, 254, 0.14);
+      border: 1px solid rgba(0, 242, 254, 0.45);
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #00F2FE;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+    .step-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #FFFFFF;
+    }
+    .step-desc {
+      font-size: 14px;
+      color: #CBD5E1;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      min-height: 44px;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .spec-item-label {
+      font-size: 10px;
+      color: #94A3B8;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+    .spec-item-val {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .val-tool { color: #FBBF24; }
+    .val-torque { color: #34D399; }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      padding: 13px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      letter-spacing: 0.4px;
+    }
+    .btn:hover { transform: scale(1.04); }
+    .btn:active { transform: scale(0.95); }
+    .btn-prev { background: rgba(51, 65, 85, 0.9); }
+    .btn-next { background: linear-gradient(135deg, #10B981, #059669); box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35); }
+    .btn-explode { background: linear-gradient(135deg, #F59E0B, #EA580C); box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35); }
+    .btn-detect { background: linear-gradient(135deg, #06B6D4, #0284C7); box-shadow: 0 4px 18px rgba(6, 182, 212, 0.35); }
+
+    /* Peripheral Gaze Alert Overlay */
+    #gaze-alert {
+      position: absolute;
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+      animation: arrowPulse 1s infinite alternate;
+    }
+    @keyframes arrowPulse {
+      from { transform: translate(-50%, -50%) scale(0.96); }
+      to { transform: translate(-50%, -50%) scale(1.06); }
+    }
+    .gaze-arrow-box {
+      padding: 12px 24px;
+      background: rgba(6, 16, 32, 0.92);
+      border: 2px solid #00F2FE;
+      border-radius: 40px;
+      color: #00F2FE;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 0 30px rgba(0, 242, 254, 0.55);
+    }
+
+    /* Animated Hand Pinch Cursor Indicator for Demo Clarity */
+    #pinch-cursor {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border: 2.5px solid #00F2FE;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 30;
+      transform: translate(-50%, -50%);
+      display: none;
+      box-shadow: 0 0 18px rgba(0, 242, 254, 0.8);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    #pinch-cursor.pinching {
+      transform: translate(-50%, -50%) scale(0.65);
+      background: rgba(0, 242, 254, 0.55);
+    }
+
+    /* Bottom Subtitle Caption Pill for Demo Video */
+    .caption-bar {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 960px;
+      padding: 12px 28px;
+      background: rgba(8, 12, 24, 0.88);
+      border: 1px solid rgba(0, 242, 254, 0.35);
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 600;
+      color: #F8FAFC;
+      text-align: center;
+      z-index: 15;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+    }
+
+    /* LEAF Test Verified Drawer */
+    .leaf-drawer {
+      position: absolute;
+      bottom: 26px;
+      left: 28px;
+      width: 340px;
+      background: rgba(8, 14, 28, 0.86);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #A7F3D0;
+      z-index: 12;
+      backdrop-filter: blur(10px);
+    }
+    .leaf-title {
+      font-weight: 800;
+      color: #34D399;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="pinch-cursor"></div>
+
+  <div class="specs-fov-ring">
+    <div class="specs-fov-label">SNAP SPECTACLES WAVEGUIDE VIEWPORT (37° × 32° | 105 CM FOCUS)</div>
+  </div>
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#000"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">OmniCraft AR</div>
+        <div class="brand-sub">Hands-Free Spatial Workbench Copilot for Snap Spectacles</div>
+      </div>
+    </div>
+    <div class="badge-group">
+      <div class="badge badge-spectacles">Lens Studio 5.25.1 • Spectacles</div>
+      <div class="badge badge-leaf">LEAF Suite: 5/5 Passed</div>
+    </div>
+  </div>
+
+  <div class="ar-step-card">
+    <div class="card-top-bar"></div>
+    <div class="step-badge" id="step-badge">STEP 1 OF 4 • PARTS LOCKED</div>
+    <div class="step-title" id="step-title">Mount Base Chassis</div>
+    <div class="step-desc" id="step-desc">
+      Seat base chassis onto the magnetic locating fixture. Verify all four corner bosses sit flush.
+    </div>
+    <div class="spec-grid">
+      <div>
+        <div class="spec-item-label">Required Tool</div>
+        <div class="spec-item-val val-tool" id="spec-tool">Magnetic Fixture</div>
+      </div>
+      <div>
+        <div class="spec-item-label">Target Torque</div>
+        <div class="spec-item-val val-torque" id="spec-torque">Flush (0.0 Nm)</div>
+      </div>
+    </div>
+    <div class="button-grid">
+      <button class="btn btn-prev" id="btn-prev" onclick="prevStep()">&larr; PREV</button>
+      <button class="btn btn-next" id="btn-next" onclick="nextStep()">NEXT STEP &rarr;</button>
+      <button class="btn btn-explode" id="btn-explode" onclick="toggleExplode()">EXPLODE VIEW</button>
+      <button class="btn btn-detect" id="btn-detect" onclick="toggleDetect()">ALIGNED: ON</button>
+    </div>
+  </div>
+
+  <div id="gaze-alert">
+    <div class="gaze-arrow-box" id="gaze-arrow-text">&larr; RETURN TO WORKBENCH</div>
+  </div>
+
+  <div class="leaf-drawer">
+    <div class="leaf-title">[Preview 1] Lens Studio LEAF Verification</div>
+    <div>PASS [1/5] Workbench &amp; assembly mounted at Step 1</div>
+    <div>PASS [2/5] Explode View axis interpolation verified</div>
+    <div>PASS [3/5] 4-stage sequential steps &amp; torque specs</div>
+    <div>PASS [4/5] Part Detected stand-in &amp; alignment beam</div>
+    <div>PASS [5/5] InteractionComponents &amp; Gaze HUD active</div>
+  </div>
+
+  <div class="caption-bar" id="caption-bar">
+    OmniCraft AR anchors a 1:1 holographic mechanical assembly 105 cm in front of your Spectacles view.
+  </div>
+
+  <canvas id="webgl-canvas"></canvas>
+
+  <script>
+    const STEPS = [
+      {
+        index: 1,
+        title: "Mount Base Chassis",
+        desc: "Seat base chassis onto the magnetic locating fixture. Verify all four corner bosses sit flush.",
+        tool: "Magnetic Fixture",
+        torque: "Flush (0.0 Nm)",
+        active: "chassis"
+      },
+      {
+        index: 2,
+        title: "Insert Drive Shaft",
+        desc: "Slide central drive shaft into the lower bearing race. Align 3mm Woodruff keyway with internal slot.",
+        tool: "Soft Mallet",
+        torque: "Play < 0.05 mm",
+        active: "shaft"
+      },
+      {
+        index: 3,
+        title: "Mesh Planetary Gear",
+        desc: "Lower planetary ring gear onto drive collar. Rotate gently to confirm smooth backlash clearance.",
+        tool: "Feeler Gauge",
+        torque: "Backlash 0.15 mm",
+        active: "gear"
+      },
+      {
+        index: 4,
+        title: "Torque Hex Bolts (x4)",
+        desc: "Insert 4 M4 hex screws in a diagonal cross-pattern. Tighten evenly to final calibrated torque.",
+        tool: "4mm Hex Driver",
+        torque: "Target: 4.8 Nm",
+        active: "bolts"
+      }
+    ];
+
+    let currentStep = 0;
+    let isExploded = false;
+    let partDetected = true;
+    let explodeFactor = 0;
+
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b101d);
+    scene.fog = new THREE.Fog(0x0b101d, 3.5, 11.0);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 50);
+    camera.position.set(0.08, 0.48, 1.25);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0.06, 0.14, 0);
+
+    // Room Floor Grid to match Lens Studio Interactive Environment
+    const roomFloor = new THREE.GridHelper(10, 40, 0x1e293b, 0x111827);
+    roomFloor.position.y = -0.68;
+    scene.add(roomFloor);
+
+    // Studio & Additive Lighting
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(2, 4, 2);
+    scene.add(keyLight);
+    const cyanRim = new THREE.DirectionalLight(0x00f2fe, 1.1);
+    cyanRim.position.set(-2, 2, -2);
+    scene.add(cyanRim);
+    const amberRim = new THREE.DirectionalLight(0xff9f0a, 0.8);
+    amberRim.position.set(2, 1, -2);
+    scene.add(amberRim);
+
+    // Virtual Workbench Table (76 x 2.5 x 48 cm scaled to meters: 0.76 x 0.025 x 0.48)
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0.02, -0.04, 0);
+    scene.add(tableGroup);
+
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.5 });
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.028, 0.52), tableMat);
+    tableGroup.add(tableMesh);
+
+    const gaugeMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe });
+    const frontGauge = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.006, 0.02), gaugeMat);
+    frontGauge.position.set(0, 0.017, 0.24);
+    tableGroup.add(frontGauge);
+
+    const wbGrid = new THREE.GridHelper(0.80, 16, 0x00f2fe, 0x1e3a5f);
+    wbGrid.position.y = 0.016;
+    tableGroup.add(wbGrid);
+
+    // Assembly Root placed slightly left (-0.16m) cleanly balanced against right HUD card
+    const asmGroup = new THREE.Group();
+    asmGroup.position.set(-0.14, 0.02, 0);
+    scene.add(asmGroup);
+
+    const chassisMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.25 });
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.94, roughness: 0.14 });
+    const gearMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, metalness: 0.6, roughness: 0.22, emissive: 0x003344 });
+    const boltMat = new THREE.MeshStandardMaterial({ color: 0xffab1a, metalness: 0.88, roughness: 0.2 });
+
+    // Part 1: Chassis Base + 4 Bosses
+    const chassisGroup = new THREE.Group();
+    const baseFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.142, 0.024, 32), chassisMat);
+    baseFlange.position.y = 0.012;
+    chassisGroup.add(baseFlange);
+    const bearingCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.028, 28), chassisMat);
+    bearingCollar.position.y = 0.038;
+    chassisGroup.add(bearingCollar);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.023, 0.018, 12), chassisMat);
+      boss.position.set(Math.cos(a) * 0.098, 0.033, Math.sin(a) * 0.098);
+      chassisGroup.add(boss);
+    }
+    asmGroup.add(chassisGroup);
+
+    // Part 2: Drive Shaft
+    const shaftGroup = new THREE.Group();
+    const shaftBody = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.12, 24), shaftMat);
+    shaftBody.position.y = 0.075;
+    shaftGroup.add(shaftBody);
+    const shaftCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.02, 24), shaftMat);
+    shaftCollar.position.y = 0.064;
+    shaftGroup.add(shaftCollar);
+    const shaftPin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.03, 20), shaftMat);
+    shaftPin.position.y = 0.15;
+    shaftGroup.add(shaftPin);
+    asmGroup.add(shaftGroup);
+
+    // Part 3: 16-Tooth Planetary Gear
+    const gearGroup = new THREE.Group();
+    const gearCore = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.03, 32), gearMat);
+    gearCore.position.y = 0.091;
+    gearGroup.add(gearCore);
+    const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.04, 24), gearMat);
+    gearHub.position.y = 0.092;
+    gearGroup.add(gearHub);
+    for (let t = 0; t < 16; t++) {
+      const a = (t / 16) * Math.PI * 2;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.03, 0.024), gearMat);
+      tooth.position.set(Math.cos(a) * 0.092, 0.091, Math.sin(a) * 0.092);
+      tooth.rotation.y = -a;
+      gearGroup.add(tooth);
+    }
+    asmGroup.add(gearGroup);
+
+    // Part 4: 4 M4 Hex Bolts at diagonal bosses
+    const boltsGroup = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      const bx = Math.cos(a) * 0.098;
+      const bz = Math.sin(a) * 0.098;
+      const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), boltMat);
+      shank.position.set(bx, 0.095, bz);
+      boltsGroup.add(shank);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.016, 6), boltMat);
+      cap.position.set(bx, 0.122, bz);
+      boltsGroup.add(cap);
+    }
+    asmGroup.add(boltsGroup);
+
+    // Ghost Alignment Axis Beam
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.45 });
+    const ghostBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.42, 12), beamMat);
+    ghostBeam.position.y = 0.19;
+    asmGroup.add(ghostBeam);
+
+    function updateStepUI() {
+      const s = STEPS[currentStep];
+      const status = partDetected ? "PARTS LOCKED" : "SCAN STANDBY";
+      document.getElementById('step-badge').innerText = `STEP ${s.index} OF 4 • ${status}`;
+      document.getElementById('step-title').innerText = s.title;
+      document.getElementById('step-desc').innerText = s.desc;
+      document.getElementById('spec-tool').innerText = s.tool;
+      document.getElementById('spec-torque').innerText = s.torque;
+      document.getElementById('btn-explode').innerText = isExploded ? "COLLAPSE VIEW" : "EXPLODE VIEW";
+      document.getElementById('btn-detect').innerText = partDetected ? "ALIGNED: ON" : "DETECT PART";
+
+      chassisMat.emissive.setHex(s.active === 'chassis' ? 0x004466 : 0x000000);
+      shaftMat.emissive.setHex(s.active === 'shaft' ? 0x004466 : 0x000000);
+      gearMat.emissive.setHex(s.active === 'gear' ? 0x007799 : 0x002233);
+      boltMat.emissive.setHex(s.active === 'bolts' ? 0x774400 : 0x000000);
+    }
+
+    function nextStep() { currentStep = (currentStep + 1) % STEPS.length; updateStepUI(); }
+    function prevStep() { currentStep = (currentStep - 1 + STEPS.length) % STEPS.length; updateStepUI(); }
+    function toggleExplode() { isExploded = !isExploded; updateStepUI(); }
+    function toggleDetect() { partDetected = !partDetected; updateStepUI(); }
+
+    window.setCaption = (txt) => { document.getElementById('caption-bar').innerText = txt; };
+    window.moveCursor = (x, y, pinching) => {
+      const c = document.getElementById('pinch-cursor');
+      c.style.display = 'block';
+      c.style.left = x + 'px';
+      c.style.top = y + 'px';
+      c.className = pinching ? 'pinching' : '';
+    };
+    window.hideCursor = () => { document.getElementById('pinch-cursor').style.display = 'none'; };
+
+    const camForward = new THREE.Vector3();
+    const toTarget = new THREE.Vector3();
+    const defaultTarget = new THREE.Vector3(0.06, 0.14, 0);
+    let headYawDeg = 0;
+
+    window.setHeadYaw = (deg) => {
+      headYawDeg = deg;
+      const rad = (deg * Math.PI) / 180;
+      const dist = 1.25;
+      controls.target.set(
+        camera.position.x + Math.sin(rad) * dist,
+        0.14,
+        camera.position.z - Math.cos(rad) * dist
+      );
+      controls.update();
+    };
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const targetFactor = isExploded ? 1.0 : 0.0;
+      explodeFactor += (targetFactor - explodeFactor) * 0.09;
+
+      chassisGroup.position.y = -explodeFactor * 0.025;
+      shaftGroup.position.y = explodeFactor * 0.08;
+      gearGroup.position.y = explodeFactor * 0.18;
+      boltsGroup.position.y = explodeFactor * 0.27;
+      ghostBeam.visible = isExploded || partDetected;
+
+      gearGroup.rotation.y += (STEPS[currentStep].active === 'gear' ? 0.015 : 0.005);
+
+      controls.update();
+
+      // Check gaze off-angle relative to workbench (35 deg threshold)
+      camera.getWorldDirection(camForward);
+      toTarget.copy(tableGroup.position).sub(camera.position).normalize();
+      const angleDeg = Math.acos(Math.max(-1, Math.min(1, camForward.dot(toTarget)))) * (180 / Math.PI);
+      const gazeAlert = document.getElementById('gaze-alert');
+      if (angleDeg > 35) {
+        gazeAlert.style.display = 'flex';
+        const cross = new THREE.Vector3().crossVectors(camForward, toTarget);
+        document.getElementById('gaze-arrow-text').innerHTML = cross.y > 0 ? '&larr; RETURN TO WORKBENCH' : 'RETURN TO WORKBENCH &rarr;';
+      } else {
+        gazeAlert.style.display = 'none';
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    updateStepUI();
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+- !<AssetImportMetadata/caaa063f-eb9d-4c04-8191-53cf274a9b85>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 6b37bac4-5dbc-41cd-acd1-d7ba35ffbe70
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 6b37bac4-5dbc-41cd-acd1-d7ba35ffbe70
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> dc62cf1f-a046-4924-869e-cdfa181b6b0c
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/dc62cf1f-a046-4924-869e-cdfa181b6b0c>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e1aaf8f4-8d6e-477c-98a2-079b7693b34d
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    animSpeed: false
+    chassisBase: false
+    driveShaft: false
+    explodeDistance: false
+    fastenerBolts: false
+    planetaryGear: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - chassisBase: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      driveShaft: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      planetaryGear: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      fastenerBolts: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      explodeDistance: !<float> 25.000000
+      animSpeed: !<float> 4.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject chassisBase {"label":"Chassis Base Object"}'
+    - '// @input SceneObject driveShaft {"label":"Drive Shaft Object"}'
+    - '// @input SceneObject planetaryGear {"label":"Planetary Gear Object"}'
+    - '// @input SceneObject hexBolt1 {"label":"Hex Bolt 1 Object"}'
+    - '// @input SceneObject hexBolt2 {"label":"Hex Bolt 2 Object"}'
+    - '// @input SceneObject hexBolt3 {"label":"Hex Bolt 3 Object"}'
+    - '// @input SceneObject hexBolt4 {"label":"Hex Bolt 4 Object"}'
+    - '// @input SceneObject ghostAxisBeam {"label":"Ghost Alignment Beam"}'
+    - '// @input float explodeDistance = 1 {"label":"Explode Scale Factor"}'
+    - '// @input float animSpeed = 5 {"label":"Animation Speed"}'

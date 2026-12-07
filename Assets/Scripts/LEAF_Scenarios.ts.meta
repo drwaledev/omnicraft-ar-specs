@@ -1,0 +1,48 @@
+- !<AssetImportMetadata/5a451ec1-3ccc-47ad-98e5-7ff20615470b>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ae64e7f1-ecba-4be9-aba9-3138592ca53c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ae64e7f1-ecba-4be9-aba9-3138592ca53c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4c582663-1edc-4fe4-959b-56a703dbbf2d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4c582663-1edc-4fe4-959b-56a703dbbf2d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 4644f2f4-3fce-4808-b9d1-84ef3545f193
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    controller: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - controller: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 controller {"label":"Assembly Controller"}'
+    - '// @input AssignableType_2 guidanceUI {"label":"Step Guidance UI"}'
